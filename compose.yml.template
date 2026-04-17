@@ -1,0 +1,38 @@
+services:
+  moodle:
+    restart: always
+    build: moodle
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - internal_network
+      - external_network
+    ports:
+      - 28080:80
+      - 28443:443
+    volumes:
+      - ./moodle-config.php:/var/www/moodle/config.php
+      - ./moodle-data:/var/moodle-data
+
+  db:
+    restart: always
+    image: postgres:18-alpine
+    ports:
+      - "5432:5432"
+    env_file:
+      - docker.env
+    volumes:
+      - ./db:/var/lib/postgresql
+    healthcheck:
+      test: "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"
+      interval: 5s
+      retries: 20
+    networks:
+      - internal_network
+
+networks:
+  internal_network:
+    internal: true
+  external_network:
+
